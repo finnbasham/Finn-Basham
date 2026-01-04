@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini FPS</title>
+<style>body{margin:0;overflow:hidden;background:#0f172a}canvas{display:block}#hud{position:absolute;top:10px;left:10px;color:#fff;font:bold 16px Arial}</style>
+</head>
+<body>
+<div id="hud">Health:100 | Score:0</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/examples/js/controls/PointerLockControls.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0f172a);
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+const renderer=new THREE.WebGLRenderer();renderer.setSize(window.innerWidth,window.innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.DirectionalLight(0xffffff,1).position.set(0,50,50));
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshPhongMaterial({color:0x202020})).rotateX(-Math.PI/2));
+
+// wall
+const wall=new THREE.Mesh(new THREE.BoxGeometry(6,4,1),new THREE.MeshPhongMaterial({color:0x606060}));
+wall.position.set(0,2,-10);scene.add(wall);
+
+// controls
+const controls=new THREE.PointerLockControls(camera,document.body);
+document.body.addEventListener('click',()=>controls.lock());scene.add(controls.getObject());
+let f=false,b=false,l=false,r=false;
+document.addEventListener('keydown',e=>{if(e.key==='w')f=true;if(e.key==='s')b=true;if(e.key==='a')l=true;if(e.key==='d')r=true;});
+document.addEventListener('keyup',e=>{if(e.key==='w')f=false;if(e.key==='s')b=false;if(e.key==='a')l=false;if(e.key==='d')r=false;});
+
+// player
+const bullets=[];let health=100,score=0;const hud=document.getElementById('hud');
+document.addEventListener('mousedown',()=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xffeb3b}));b.position.copy(camera.position);const d=new THREE.Vector3();camera.getWorldDirection(d);b.userData={dir:d.clone()};bullets.push(b);scene.add(b);});
+
+// enemies
+const enemies=[];function spawnEnemy(x,z){const e=new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshPhongMaterial({color:0xf87171}));e.position.set(x,1,z);e.userData={hp:3};enemies.push(e);scene.add(e);}
+spawnEnemy(-5,-20);spawnEnemy(5,-25);
+
+// animate
+function animate(){requestAnimationFrame(animate);
+// move
+let v=new THREE.Vector3();
+if(f)v.z-=0.2;if(b)v.z+=0.2;if(l)v.x-=0.2;if(r)v.x+=0.2;
+controls.moveRight(v.x);controls.moveForward(v.z);
+
+// bullets
+bullets.forEach((b,i)=>{b.position.addScaledVector(b.userData.dir,1);enemies.forEach((e,j)=>{if(b.position.distanceTo(e.position)<1){e.userData.hp--;scene.remove(b);bullets.splice(i,1);if(e.userData.hp<=0){scene.remove(e);enemies.splice(j,1);score+=10;}}});if(b.position.length()>100){scene.remove(b);bullets.splice(i,1);}});
+
+// enemy AI
+enemies.forEach(e=>{let d=new THREE.Vector3();d.subVectors(camera.position,e.position).normalize();e.position.addScaledVector(d,.01);if(e.position.distanceTo(camera.position)<1){health-=.2;if(health<=0){alert('Game Over! Refresh.');health=100;score=0;}}});
+
+// HUD
+hud.innerText=`Health:${Math.round(health)} | Score:${score}`;
+renderer.render(scene,camera);}
+animate();
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+</script>
+</body>
+</html>p
